@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Planner Harian</title>
+<meta name="claude:search" content="Planner harian berisi checklist yang dicentang tiap hari: bare minimum, ibadah, belajar SKD dan TOEFL, latihan fisik, kerja freelance, dan outline tugas akhir. Ada counter minum air dan bar progres. Tampilan hijau hutan yang bersih, mirip habit tracker atau to-do list harian.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5ef;--card:#fff;--ink:#1c2b24;--mute:#5d6f65;--line:#d6e0d6;--forest:#2f5d46;--moss:#a9cf9b;--sun:#e8b931;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141c17;--card:#1d2a23;--ink:#e8f0e9;--mute:#9db1a4;--line:#2f4237;--forest:#7fc79c;--moss:#35553f;--sun:#e8b931}}
+:root[data-theme="dark"]{--bg:#141c17;--card:#1d2a23;--ink:#e8f0e9;--mute:#9db1a4;--line:#2f4237;--forest:#7fc79c;--moss:#35553f;--sun:#e8b931}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.9rem;font-weight:800;margin:0;letter-spacing:-.02em}
+.date{color:var(--mute);margin:2px 0 14px}
+.focus{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.focus:focus-visible,button:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.bars{display:grid;gap:8px;margin:16px 0}
+.bar{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.bar span:first-child{width:110px;color:var(--mute)}
+.track{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--forest);transition:width .3s}
+.bar b{width:42px;text-align:right}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px 10px;margin-bottom:14px}
+section.min{border:2px solid var(--forest)}
+h2{font-size:1.05rem;margin:12px 0 4px}
+.sub{color:var(--mute);font-size:.85rem;margin:0 0 4px}
+label.t{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+label.t:first-of-type{border-top:0}
+input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--forest);flex:none}
+input:checked+span{color:var(--mute);text-decoration:line-through}
+.water{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 4px;align-items:center}
+.glass{width:38px;height:44px;border:2px solid var(--forest);border-radius:4px 4px 10px 10px;background:transparent;cursor:pointer;padding:0}
+.glass[aria-pressed=true]{background:var(--sun);border-color:var(--sun)}
+.tm{font-weight:800;color:var(--forest);margin-right:4px}em{display:block;font-style:normal;color:var(--mute);font-size:.85rem;margin-top:2px}
+.reset{margin-top:8px;font:inherit;background:none;border:1.5px solid var(--line);color:var(--mute);border-radius:8px;padding:8px 14px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="hari">Hari ini</h1>
+<p class="date" id="tgl"></p>
+<input class="focus" id="fokus" placeholder="Fokus utama hari ini (satu kalimat)" aria-label="Fokus utama hari ini" maxlength="120">
+<div class="bars">
+ <div class="bar"><span>Minimum ★</span><div class="track"><div class="fill" id="f1"></div></div><b id="p1">0%</b></div>
+ <div class="bar"><span>Semua tugas</span><div class="track"><div class="fill" id="f2"></div></div><b id="p2">0%</b></div>
+</div>
+<p class="sub">Jam adalah perkiraan untuk Medan. Cek jam sholat di HP dan geser sesuai harimu. Item bertanda ★ adalah bare minimum.</p>
+<div id="app"></div>
+<section><h2>Minum air: 8 gelas (sekitar 2 liter) ★</h2><div class="water" id="water"></div></section>
+<button class="reset" id="reset">Kosongkan centang hari ini</button>
+</main>
+<script>
+var HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+var d=new Date(),key="planner:"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),dow=d.getDay();
+document.getElementById("hari").textContent=HARI[dow];
+document.getElementById("tgl").textContent=d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+var ITEMS=[
+["04:15","Bangun, tahajud",1,"Mulai hari dari sini. Dua sampai delapan rakaat, lalu sholat taubat."],
+["tahajud","04:15","Tahajud dan taubat",0,"Kalau tidur lewat jam 23:00, boleh bangun 04:30 dan ringkas."],
+["subuh","04:50","Sholat Subuh",1,""],
+["quran","05:00","Baca Quran 15 menit",0,"Mushaf atau aplikasi. Murottal didengar saat cuci baju atau di bus."],
+["stretch","05:20","Stretching pagi 10 menit",1,"Tahan 20-30 detik tiap gerakan: putar leher pelan, peregangan bahu (tangan silang dada), peregangan dada di kusen pintu, cat-cow 10x, hamstring duduk, paha depan berdiri, betis di dinding, pinggul (lunge rendah)."],
+["tiu","06:00","TIU 45 menit",1,"Hitungan dulu: persen, perbandingan, kecepatan, deret. Figural belakangan."],
+["duha","07:00","Sholat Duha",0,"Kalau sempat."],
+["cuci","07:20","Cuci baju",0,"Maksimal 20 menit."],
+["ta","08:00","Outline judul tugas akhir 60 menit",1,"Minimal 30 menit di hari padat. Catat satu kemajuan kecil."],
+["free1","09:30","Freelance atau editor, blok 1",0,"Batas 2 jam. Pasang timer."],
+["zuhur","12:15","Sholat Zuhur",1,""],
+["makan","12:45","Makan dan istirahat",0,"Nasi, telur, tempe atau tahu. Jangan dilewat, ini bahan ototmu."],
+["toefl","13:30","TOEFL 30 menit",0,"Grammar atau listening bergantian."],
+["asar","15:30","Sholat Asar",1,""],
+["inti","16:00","Inti harian 6 menit ★",1,"Bangunkan otot tiap hari, pelan dan rapi: push-up incline 2x (berhenti 2 repetisi sebelum gagal), plank 2x20-30 detik, dead bug 2x8 per sisi, row di bawah meja kokoh 2x6 (ini penguat chinning)."],
+["lat","16:10","LATIHAN",0,"PACE"],
+["rumah","17:15","Mandi, cuci piring, rapikan kamar 10 menit",0,"Satu-satu, jangan numpuk."],
+["magrib","18:15","Sholat Magrib",1,""],
+["isya","19:25","Sholat Isya",1,""],
+["twk","19:45","TWK atau TKP 30 menit",0,"Selang-seling: hari ganjil TWK, hari genap TKP."],
+["free2","20:30","Freelance atau editor, blok 2",0,"Batas 1 jam. Total freelance maksimal 3 jam per hari."],
+["tidur","22:00","Tidur ★",1,"Ideal 22:00-22:30. Batas paling malam 23:00."]
+];
+var LATIHAN=[
+"Istirahat aktif: jalan santai 20-30 menit, pace bebas. Tidak perlu lari. Lanjut stretching 10 menit.",
+"Lari-jalan 10 ronde: lari 1 menit (pace sekitar 8 menit/km, masih bisa ngobrol), jalan 2 menit. Ujungnya stretching betis.",
+"Kekuatan: push-up incline 4x8, row bawah meja 4x6, plank 3x30 detik. Istirahat 60-90 detik antar set.",
+"Hari kuliah, ringan: bodyweight 20 menit (squat 3x12, push-up incline 2x8, plank 2x20 detik).",
+"Kekuatan: push-up incline 4x8, row bawah meja 4x6, glute bridge 3x12. Kalau bar sudah ada: dead hang 3x10-15 detik.",
+"Lari-jalan 12 ronde: lari 1 menit pace 7:30-8:00, jalan 1,5 menit. Naikkan durasi lari 15 detik tiap minggu.",
+"Teknik shuttle run: 4x (10 m bolak-balik, putar dan rem rendah), istirahat 90 detik. Lalu kekuatan ringan."
+];
+var d=new Date(),key="planner2:"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(),dow=d.getDay();
+document.getElementById("hari").textContent=HARI[dow];
+document.getElementById("tgl").textContent=d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+ITEMS.shift();
+var st={c:{},w:0,f:""};
+try{var s=localStorage.getItem(key);if(s)st=JSON.parse(s)}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify(st))}catch(e){}}
+function render(){
+ var h='';
+ ITEMS.forEach(function(t){
+  var det=t[4]==="PACE"?LATIHAN[dow]:t[4];
+  var nm=t[2]==="LATIHAN"?"Latihan fisik hari ini":t[2];
+  h+='<label class="t"><input type="checkbox" data-id="'+t[0]+'"'+(st.c[t[0]]?" checked":"")+'><span><small class="tm">'+t[1]+'</small> '+nm+(t[3]?' ★':'')+(det?'<em>'+det+'</em>':'')+'</span></label>';
+ });
+ document.getElementById("app").innerHTML='<section>'+h+'</section>';
+ drawWater();
+ document.querySelectorAll("input[data-id]").forEach(function(c){c.onchange=function(){st.c[c.dataset.id]=c.checked;save();prog()}});
+ prog();
+}
+function drawWater(){
+ var w=document.getElementById("water"),h="";
+ for(var i=1;i<=8;i++)h+='<button class="glass" data-n="'+i+'" aria-pressed="'+(st.w>=i)+'" aria-label="Gelas ke-'+i+'"></button>';
+ w.innerHTML=h;
+ w.querySelectorAll("button").forEach(function(b){b.onclick=function(){var n=+b.dataset.n;st.w=(st.w===n)?n-1:n;save();drawWater();prog()}});
+}
+function prog(){
+ var m=0,mt=1,all=ITEMS.length+1,done=st.w>=8?1:0;
+ ITEMS.forEach(function(t){var o=st.c[t[0]];if(o)done++;if(t[3]){mt++;if(o)m++}});
+ if(st.w>=8)m++;
+ var p1=Math.round(m/mt*100),p2=Math.round(done/all*100);
+ document.getElementById("f1").style.width=p1+"%";document.getElementById("p1").textContent=p1+"%";
+ document.getElementById("f2").style.width=p2+"%";document.getElementById("p2").textContent=p2+"%";
+}
+var fk=document.getElementById("fokus");fk.value=st.f||"";
+fk.oninput=function(){st.f=fk.value;save()};
+document.getElementById("reset").onclick=function(){st={c:{},w:0,f:st.f};save();render()};
+render();
+</script>
+</body>
+</html>
